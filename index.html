@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="점심 메뉴를 추가하고 룰렛을 돌려 오늘의 점심을 정하세요.">
+<meta name="theme-color" content="#faf8f2">
+<title>점심 룰렛</title>
+<style>
+:root{color-scheme:light;--paper:#faf8f2;--ink:#202035;--muted:#646479;--line:#e8e4dc;--purple:#5938df;--highlight:#ffdf73;font:16px/1.5 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink)}
+button,input{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #8467fb;outline-offset:3px}
+header{border-bottom:1px solid var(--line);background:#fffefa}
+.header-inner{max-width:1160px;margin:auto;padding:13px 24px;display:flex;align-items:center;gap:10px;font-size:18px;font-weight:850}
+.brand-mark{width:34px;height:34px;border-radius:11px;background:var(--purple);color:#fff;display:grid;place-items:center;font-size:19px;line-height:1}
+main{max-width:1160px;margin:auto;padding:34px 24px 44px}
+.hero{margin-bottom:23px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(34px,5.1vw,57px);letter-spacing:-.075em;line-height:1.14;font-weight:950}
+.hero p{color:var(--muted);margin-top:11px;letter-spacing:-.025em}
+.layout{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(315px,1fr);gap:22px;align-items:start}
+.game,.menu-panel{border:1px solid var(--line);border-radius:25px;overflow:hidden;background:#fff;box-shadow:0 7px 22px #33270808}
+.stage{display:grid;place-items:center;padding:27px 18px 18px;min-height:0;background-color:#f0ebff;background-image:radial-gradient(#c4b7ee 1px,transparent 1px);background-size:18px 18px;position:relative}
+.wheel-holder{width:min(100%,400px);aspect-ratio:1;position:relative;isolation:isolate}
+.disc{width:100%;height:100%;border:7px solid #fff;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #8b75d148,0 7px 0 #c7b9f5,0 13px 19px #37217832;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+.pointer{position:absolute;z-index:2;top:-13px;left:50%;transform:translateX(-50%);width:42px;height:45px;filter:drop-shadow(0 4px 2px #21164138);background:#252039;clip-path:polygon(7% 0,93% 0,100% 13%,57% 96%,50% 100%,43% 96%,0 13%)}
+.pointer::after{content:"";position:absolute;inset:5px 6px 9px;background:var(--highlight);clip-path:polygon(0 0,100% 0,50% 100%)}
+.hub{width:19%;aspect-ratio:1;display:grid;place-items:center;position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);border-radius:100%;background:#fff;border:4px solid #fff;box-shadow:0 4px 12px #17122840,inset 0 0 0 1px #e6ddff;color:var(--purple);font-size:clamp(22px,4.5vw,34px)}
+.controls{padding:15px 22px 18px;text-align:center}
+.result{min-height:25px;margin-bottom:10px;color:var(--muted);font-size:15px;font-weight:650;overflow-wrap:anywhere}
+.result.picked{color:#4c2ec2;font-size:16px;font-weight:850}
+.spin{margin:auto;width:min(100%,342px);min-height:49px;border:0;border-radius:14px;background:var(--purple);color:white;font-weight:850;box-shadow:0 4px 0 #4025b1;letter-spacing:-.025em}
+.spin:not(:disabled):hover,.add:not(:disabled):hover{background:#4a2ac8}
+.spin:disabled,.add:disabled{opacity:.62}
+.menu-panel{padding:22px}
+.panel-title{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h2{letter-spacing:-.06em;font-size:25px;line-height:1.2;font-weight:900}
+.count{flex:none;color:#5032c1;background:#efeaff;border-radius:999px;padding:4px 11px;font-size:14px;font-weight:800}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:17px}
+input{min-width:0;background:#fbfafd;border:1px solid #ded9ec;border-radius:12px;padding:11px 12px;color:var(--ink)}
+input::placeholder{color:#6c687d}
+.add{border:0;border-radius:12px;padding:0 15px;background:var(--purple);color:#fff;font-weight:800;white-space:nowrap}
+ul{list-style:none;margin:15px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+li{display:flex;align-items:center;gap:6px;min-height:48px;border:1px solid #ece9f1;border-radius:12px;background:#fbfafc;padding:4px 4px 4px 8px}
+li.winner{border-color:#8260ef;background:#f3eeff}
+.menu-icon{flex:none;width:27px;height:27px;display:grid;place-items:center;border-radius:8px;font-size:15px}
+.menu-name{font-size:14px;font-weight:750;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+.remove{margin-left:auto;flex:none;display:grid;place-items:center;border:0;background:transparent;color:#655e74;width:30px;height:36px;border-radius:7px;font-size:20px}
+.remove:not(:disabled):hover{background:#f0e9ff;color:#4c2ec2}
+.note{margin-top:15px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.note.error{color:#a22a48}
+@media(max-width:760px){.layout{grid-template-columns:1fr}main{max-width:580px;padding:26px 16px 32px}.header-inner{padding:11px 16px}.hero{margin-bottom:18px}.stage{padding:24px 19px 18px}.menu-panel{padding:18px}.wheel-holder{width:min(100%,380px)}}
+@media(max-width:370px){ul{grid-template-columns:1fr}.disc{border-width:5px}}
+</style>
+</head>
+<body>
+<header><div class="header-inner"><span class="brand-mark" aria-hidden="true">✳</span>점심 룰렛</div></header>
+<main>
+  <div class="hero">
+    <h1>오늘 점심 뭐 먹지?</h1>
+    <p>먹고 싶은 메뉴를 담고, 오늘의 점심을 뽑아보세요.</p>
+  </div>
+  <div class="layout">
+    <section class="game" aria-label="점심 룰렛">
+      <div class="stage">
+        <div class="wheel-holder" aria-hidden="true">
+          <div class="disc"><canvas id="wheel"></canvas></div>
+          <div class="pointer"></div>
+          <div class="hub">✳</div>
+        </div>
+      </div>
+      <div class="controls">
+        <p id="result" class="result" role="status">룰렛을 돌려 메뉴를 뽑아보세요.</p>
+        <button id="spin" class="spin" type="button">룰렛 돌리기</button>
+      </div>
+    </section>
+    <section class="menu-panel" aria-labelledby="menu-heading">
+      <div class="panel-title"><h2 id="menu-heading">메뉴 목록</h2><span class="count" id="count"></span></div>
+      <form id="menu-form">
+        <input id="menu-input" aria-label="추가할 메뉴 이름" placeholder="예: 순두부찌개" autocomplete="off" maxlength="20" required>
+        <button id="add" class="add" type="submit">＋ 추가</button>
+      </form>
+      <ul id="menus"></ul>
+      <p class="note" id="note" role="status">메뉴는 최대 20개까지 추가할 수 있어요.</p>
+    </section>
+  </div>
+</main>
+<script>
+const defaults = [
+  ['비빔밥','🍚'], ['돈가스','🍛'], ['쌀국수','🍜'], ['김치찌개','🥘'],
+  ['햄버거','🍔'], ['초밥','🍣'], ['떡볶이','🍢'], ['파스타','🍝']
+];
+const palette = [
+  ['#653deb','#fff'], ['#ffd66d','#332341'], ['#f6a9ce','#332341'],
+  ['#5845ab','#fff'], ['#bca7ff','#251a47'], ['#f29974','#332341'],
+  ['#4932a1','#fff'], ['#d9caff','#251a47']
+];
+const storageKey = 'lunch-wheel-menus-v1';
+const maxMenus = 20;
+const fullTurn = Math.PI * 2;
+const topAngle = -Math.PI / 2;
+const wheel = document.querySelector('#wheel');
+const ctx = wheel.getContext('2d');
+const spin = document.querySelector('#spin');
+const input = document.querySelector('#menu-input');
+const add = document.querySelector('#add');
+const list = document.querySelector('#menus');
+const count = document.querySelector('#count');
+const result = document.querySelector('#result');
+const note = document.querySelector('#note');
+let angle = 0;
+let spinning = false;
+let selected = -1;
+let menus = defaults.map(([name]) => name);
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (Array.isArray(saved) && saved.length <= maxMenus &&
+      saved.every(name => typeof name === 'string' && name.trim() && name.length <= 20)) {
+    menus = saved;
+  }
+} catch {}
+
+function wrapAngle(value) {
+  return ((value % fullTurn) + fullTurn) % fullTurn;
+}
+
+function draw() {
+  const size = wheel.clientWidth;
+  if (!size) return;
+  const pixels = Math.round(size * Math.min(window.devicePixelRatio || 1, 3));
+  if (wheel.width !== pixels || wheel.height !== pixels) {
+    wheel.width = pixels;
+    wheel.height = pixels;
+  }
+  ctx.setTransform(pixels / size, 0, 0, pixels / size, pixels / 2, pixels / 2);
+  const radius = size / 2;
+  ctx.clearRect(-radius, -radius, size, size);
+  if (!menus.length) {
+    ctx.fillStyle = '#ded3fc';
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, fullTurn);
+    ctx.fill();
+    return;
+  }
+
+  const step = fullTurn / menus.length;
+  menus.forEach((name, index) => {
+    const middle = topAngle + angle + index * step;
+    const colors = palette[index % palette.length];
+    ctx.beginPath();
+    if (menus.length > 1) ctx.moveTo(0, 0);
+    ctx.arc(0, 0, radius, middle - step / 2, middle + step / 2);
+    ctx.closePath();
+    ctx.fillStyle = colors[0];
+    ctx.fill();
+    if (menus.length > 1) {
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#ffffffbd';
+      ctx.stroke();
+    }
+
+    const crowded = menus.length > 10;
+    const textRadius = radius * (crowded ? .66 : .62);
+    const textSize = Math.max(10, Math.min(crowded ? 17 : 23, radius * (crowded ? .095 : .12)));
+    const availableWidth = radius * (crowded ? .53 : .58);
+    const icon = defaults.find(([label]) => label === name)?.[1];
+    ctx.save();
+    ctx.translate(textRadius * Math.cos(middle), textRadius * Math.sin(middle));
+    if (crowded) {
+      const direction = wrapAngle(middle + Math.PI / 2) < Math.PI ? middle : middle + Math.PI;
+      ctx.rotate(direction);
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (icon && !crowded) {
+      ctx.font = Math.round(textSize * 1.05) + 'px system-ui';
+      ctx.fillText(icon, 0, -textSize * .59);
+    }
+    ctx.fillStyle = colors[1];
+    ctx.font = '800 ' + textSize + 'px "Apple SD Gothic Neo", "Malgun Gothic", system-ui';
+    ctx.fillText(name, 0, icon && !crowded ? textSize * .65 : 0, availableWidth);
+    ctx.restore();
+  });
+}
+
+function setNote(message, error = false) {
+  note.textContent = message;
+  note.classList.toggle('error', error);
+}
+
+function renderMenus() {
+  count.textContent = menus.length + '개';
+  list.replaceChildren(...menus.map((name, index) => {
+    const item = document.createElement('li');
+    item.classList.toggle('winner', index === selected);
+    const icon = document.createElement('span');
+    icon.className = 'menu-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.style.backgroundColor = palette[index % palette.length][0] + '35';
+    icon.textContent = defaults.find(([label]) => label === name)?.[1] ?? '🍽️';
+    const label = document.createElement('span');
+    label.className = 'menu-name';
+    label.textContent = name;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove';
+    remove.setAttribute('aria-label', name + ' 삭제');
+    remove.textContent = '×';
+    remove.addEventListener('click', () => {
+      if (spinning) return;
+      menus.splice(index, 1);
+      saveMenus();
+      (list.children[Math.min(index, menus.length - 1)]?.querySelector('button') ?? input).focus();
+    });
+    item.append(icon, label, remove);
+    return item;
+  }));
+  syncControls();
+}
+
+function syncControls() {
+  spin.disabled = spinning || !menus.length;
+  input.disabled = spinning;
+  add.disabled = spinning;
+  list.querySelectorAll('button').forEach(button => button.disabled = spinning);
+}
+
+function saveMenus() {
+  selected = -1;
+  angle = 0;
+  result.classList.remove('picked');
+  result.textContent = menus.length ? '룰렛을 돌려 메뉴를 뽑아보세요.' : '메뉴를 추가하면 룰렛을 돌릴 수 있어요.';
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(menus));
+    setNote('메뉴는 최대 20개까지 추가할 수 있어요.');
+  } catch {
+    setNote('이 브라우저에서는 새로고침 후 메뉴가 초기화될 수 있어요.');
+  }
+  renderMenus();
+  draw();
+}
+
+document.querySelector('#menu-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (spinning) return;
+  const name = input.value.trim();
+  if (!name) return setNote('메뉴 이름을 입력해 주세요.', true);
+  if (menus.some(menu => menu.toLowerCase() === name.toLowerCase())) {
+    return setNote('이미 목록에 있는 메뉴예요.', true);
+  }
+  if (menus.length >= maxMenus) return setNote('기존 메뉴를 삭제하면 새 메뉴를 추가할 수 있어요.', true);
+  menus.push(name);
+  input.value = '';
+  saveMenus();
+  input.focus();
+});
+
+spin.addEventListener('click', () => {
+  if (spinning || !menus.length) return;
+  const winner = Math.floor(Math.random() * menus.length);
+  const startAngle = angle;
+  const endAngle = wrapAngle(-winner * fullTurn / menus.length);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const distance = (reducedMotion ? 0 : 5 * fullTurn) + wrapAngle(endAngle - startAngle);
+  const duration = reducedMotion ? 260 : 4200;
+  let startTime;
+  selected = -1;
+  list.querySelector('.winner')?.classList.remove('winner');
+  spinning = true;
+  result.classList.remove('picked');
+  result.textContent = '메뉴를 고르는 중…';
+  spin.textContent = '룰렛 돌아가는 중…';
+  syncControls();
+
+  function step(now) {
+    startTime ??= now;
+    const progress = Math.min(1, (now - startTime) / duration);
+    angle = startAngle + distance * (1 - (1 - progress) ** 4);
+    if (progress < 1) {
+      draw();
+      requestAnimationFrame(step);
+      return;
+    }
+    angle = endAngle;
+    selected = winner;
+    spinning = false;
+    draw();
+    list.children[winner].classList.add('winner');
+    result.textContent = '오늘의 점심 · ' + menus[winner];
+    result.classList.add('picked');
+    spin.textContent = '다시 돌리기';
+    syncControls();
+  }
+  requestAnimationFrame(step);
+});
+
+renderMenus();
+if (!menus.length) result.textContent = '메뉴를 추가하면 룰렛을 돌릴 수 있어요.';
+new ResizeObserver(draw).observe(wheel);
+draw();
+</script>
+</body>
+</html>
